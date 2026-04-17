@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!-- DIDS | home.html — Dashboard -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DIDS — Dashboard</title>
+  <link rel="stylesheet" href="../static/css/style.css?v=2">
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="topbar" id="topbar"></div>
+    <div class="page">
+
+      <!-- Stats row -->
+      <div class="stat-grid">
+        <div class="stat-card c-blue fade-up">
+          <div class="stat-label">Profiles Analysed</div>
+          <div class="stat-val" id="s-profiles">—</div>
+          <div class="stat-sub" id="s-profiles-sub">Loading…</div>
+        </div>
+        <div class="stat-card c-green fade-up-1">
+          <div class="stat-label">Total Cases</div>
+          <div class="stat-val" id="s-cases">—</div>
+          <div class="stat-sub">All recorded cases</div>
+        </div>
+        <div class="stat-card c-red fade-up-2">
+          <div class="stat-label">High Risk</div>
+          <div class="stat-val" id="s-high">—</div>
+          <div class="stat-sub">Immediate action required</div>
+        </div>
+        <div class="stat-card c-amber fade-up-3">
+          <div class="stat-label">Monitoring</div>
+          <div class="stat-val" id="s-med">—</div>
+          <div class="stat-sub">Medium risk — active watch</div>
+        </div>
+      </div>
+
+      <!-- Two columns -->
+      <div class="col-2 mb-20">
+
+        <!-- Risk distribution -->
+        <div class="panel fade-up-1">
+          <div class="panel-head">
+            <h3>Risk Distribution</h3>
+            <span class="mono muted" id="dist-count"></span>
+          </div>
+          <div class="panel-body" id="dist-body">
+            <div class="empty">Loading…</div>
+          </div>
+        </div>
+
+        <!-- Recent alerts -->
+        <div class="panel fade-up-2">
+          <div class="panel-head">
+            <h3>Recent Alerts</h3>
+            <button class="btn btn-ghost btn-sm" onclick="location.href='reports.html'">All Reports →</button>
+          </div>
+          <div id="alerts" style="padding:0 20px;">
+            <div class="empty" style="padding:32px 0;">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module quick-links -->
+      <div class="panel fade-up-3">
+        <div class="panel-head"><h3>System Modules</h3></div>
+        <div class="panel-body">
+          <div class="col-3">
+            <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--paper);">
+              <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Profile Analysis</div>
+              <div style="font-size:12px;color:var(--ink2);line-height:1.65;margin-bottom:14px;">Compare two profiles across username, image, and bio text vectors to detect impersonation.</div>
+              <button class="btn btn-ghost btn-sm" onclick="location.href='analysis.html'">Open Module →</button>
+            </div>
+            <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--paper);">
+              <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Case Reports</div>
+              <div style="font-size:12px;color:var(--ink2);line-height:1.65;margin-bottom:14px;">Browse, filter, and audit all historical impersonation detection cases with full metadata.</div>
+              <button class="btn btn-ghost btn-sm" onclick="location.href='reports.html'">View Reports →</button>
+            </div>
+            <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--paper);">
+              <div style="font-weight:600;font-size:13px;margin-bottom:6px;">User Management</div>
+              <div style="font-size:12px;color:var(--ink2);line-height:1.65;margin-bottom:14px;">Register new users, assign roles, and manage system access. Administrator only.</div>
+              <button class="btn btn-ghost btn-sm" onclick="location.href='admin.html'">Manage Users →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="../static/js/api.js"></script>
+<script src="../static/js/ui.js"></script>
+<script>
+  DIDS.requireLogin();
+  renderSidebar("home");
+  renderTopbar("System / Overview", "Dashboard");
+
+  async function loadDashboard() {
+    try {
+      const { cases } = await DIDS.Cases.list();
+      const high = cases.filter(c => c.risk === "high").length;
+      const med  = cases.filter(c => c.risk === "medium").length;
+      const low  = cases.filter(c => c.risk === "low").length;
+
+      document.getElementById("s-profiles").textContent     = cases.length * 2;
+      document.getElementById("s-profiles-sub").textContent = `Across ${cases.length} cases`;
+      document.getElementById("s-cases").textContent        = cases.length;
+      document.getElementById("s-high").textContent         = high;
+      document.getElementById("s-med").textContent          = med;
+      document.getElementById("dist-count").textContent     = `${cases.length} total`;
+
+      // Risk distribution bars
+      document.getElementById("dist-body").innerHTML =
+        ["high", "medium", "low"].map(r => {
+          const cnt = cases.filter(c => c.risk === r).length;
+          const pct = cases.length ? Math.round(cnt / cases.length * 100) : 0;
+          const fc  = r === "high" ? "fill-red" : r === "medium" ? "fill-amber" : "fill-green";
+          return `
+            <div style="margin-bottom:18px;">
+              <div class="flex-between" style="margin-bottom:6px;">
+                ${badge(r)}
+                <span class="mono">${cnt} case${cnt !== 1 ? "s" : ""} &nbsp;·&nbsp; ${pct}%</span>
+              </div>
+              <div class="srow-track"><div class="srow-fill ${fc}" style="width:${pct}%"></div></div>
+            </div>`;
+        }).join("") + `
+        <div class="divider"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${[...new Set(cases.map(c => c.platform))].slice(0, 6).map(p => `
+            <div style="padding:6px 12px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);text-align:center;">
+              <div class="mono" style="font-size:13px;font-weight:500;">${cases.filter(c => c.platform === p).length}</div>
+              <div style="font-size:10px;color:var(--ink3);margin-top:2px;">${p}</div>
+            </div>`).join("")}
+        </div>`;
+
+      // Recent alerts list
+      document.getElementById("alerts").innerHTML = cases.slice(0, 6).map(c => `
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+          <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;
+            background:${c.risk === "high" ? "var(--red)" : c.risk === "medium" ? "#d4821a" : "var(--green)"};"></div>
+          <div style="flex:1;">
+            <div style="font-size:13px;">
+              <span class="mono">${c.profile_a}</span>
+              <span style="color:var(--ink4);"> vs </span>
+              <span class="mono">${c.profile_b}</span>
+            </div>
+            <div class="mono muted" style="margin-top:2px;">${c.id} · ${c.platform} · Score: ${c.overall}% · ${c.created_at}</div>
+          </div>
+          ${badge(c.risk)}
+        </div>`).join("");
+
+    } catch (err) {
+      document.getElementById("dist-body").innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

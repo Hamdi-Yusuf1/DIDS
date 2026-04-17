@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- DIDS | login.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DIDS — Login</title>
+  <link rel="stylesheet" href="../static/css/style.css?v=2">
+</head>
+<body>
+<div class="auth-wrap">
+
+  <!-- Left branding panel -->
+  <div class="auth-left">
+    <div>
+      <div class="auth-brand">USTU Africa · ICT Department</div>
+      <div class="auth-h1">Digital Impersonation<strong>&amp; Identity Abuse<br/>Detection System</strong></div>
+      <div class="auth-desc">
+        A university research prototype for detecting and classifying online
+        identity impersonation using multi-vector similarity analysis.
+      </div>
+    </div>
+
+    <!-- Demo credentials -->
+    <div class="demo-creds">
+      <div class="demo-label">Quick-fill demo credentials</div>
+
+      <div class="demo-item" onclick="fill('admin','admin123')">
+        <div class="demo-icon" style="background:#d4c89622;border:1px solid #d4c89644;">
+          <span style="color:var(--sb-accent);">⬡</span>
+        </div>
+        <div class="demo-info">
+          <strong>Administrator</strong>admin / admin123
+        </div>
+      </div>
+
+      <div class="demo-item" onclick="fill('analyst1','analyst123')">
+        <div class="demo-icon" style="background:#a8d0b422;border:1px solid #a8d0b444;">
+          <span style="color:#a8d0b4;">◈</span>
+        </div>
+        <div class="demo-info">
+          <strong>Analyst</strong>analyst1 / analyst123
+        </div>
+      </div>
+
+      <div class="demo-item" onclick="fill('user1','user123')">
+        <div class="demo-icon" style="background:#a8bce822;border:1px solid #a8bce844;">
+          <span style="color:#a8bce8;">○</span>
+        </div>
+        <div class="demo-info">
+          <strong>User</strong>user1 / user123
+        </div>
+      </div>
+
+      <p style="font-size:11px;color:var(--sb-muted);margin-top:14px;font-family:var(--mono);">
+        Version 1.0 · Academic Prototype
+      </p>
+    </div>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-right">
+    <div class="auth-card fade-up">
+      <div class="auth-card-title">Sign In to DIDS</div>
+      <div class="auth-card-sub">Enter your credentials to access the system</div>
+
+      <div id="msg"></div>
+
+      <form id="loginForm">
+        <div class="fg">
+          <label>Username</label>
+          <input id="username" type="text" placeholder="Enter your username" autocomplete="username" required/>
+        </div>
+        <div class="fg">
+          <label>Password</label>
+          <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required/>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="btn" style="margin-top:4px;">
+          Sign In →
+        </button>
+      </form>
+
+      <div class="auth-switch">
+        Don't have an account? <a href="register.html">Register here</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../static/js/api.js"></script>
+<script>
+  // Already logged in → go to dashboard
+  if (DIDS.isLoggedIn()) location.href = "home.html";
+
+  function fill(u, p) {
+    document.getElementById("username").value = u;
+    document.getElementById("password").value = p;
+  }
+
+  document.getElementById("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const msgEl = document.getElementById("msg");
+    const btn   = document.getElementById("btn");
+    const u     = document.getElementById("username").value.trim();
+    const p     = document.getElementById("password").value;
+
+    msgEl.innerHTML = "";
+    if (!u || !p) {
+      msgEl.innerHTML = `<div class="msg-err">Please enter both username and password.</div>`;
+      return;
+    }
+
+    btn.disabled    = true;
+    btn.textContent = "Signing in…";
+
+    try {
+      await DIDS.Auth.login(u, p);
+      msgEl.innerHTML = `<div class="msg-ok">Login successful! Redirecting…</div>`;
+      setTimeout(() => location.href = "home.html", 800);
+    } catch (err) {
+      msgEl.innerHTML = `<div class="msg-err">${err.message}</div>`;
+      btn.disabled    = false;
+      btn.textContent = "Sign In →";
+    }
+  });
+</script>
+</body>
+</html>

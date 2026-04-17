@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!-- DIDS | register.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DIDS — Register</title>
+  <link rel="stylesheet" href="../static/css/style.css?v=2"/>
+</head>
+<body>
+<div class="auth-wrap">
+
+  <!-- Left branding panel -->
+  <div class="auth-left">
+    <div>
+      <div class="auth-brand">USTU Africa · ICT Department</div>
+      <div class="auth-h1">Create Your<strong>DIDS Account</strong></div>
+      <div class="auth-desc">
+        Register to access the Digital Impersonation &amp; Identity Abuse
+        Detection System. New accounts are assigned the <em>User</em> role by default.
+        An Administrator can upgrade your role after registration.
+      </div>
+    </div>
+    <p style="font-size:11px;color:var(--sb-muted);font-family:var(--mono);">
+      Already have an account?
+      <a href="login.html" style="color:var(--sb-accent);">Sign in →</a><br/><br/>
+      Version 1.0 · Academic Prototype
+    </p>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-right">
+    <div class="auth-card fade-up">
+      <div class="auth-card-title">Create Account</div>
+      <div class="auth-card-sub">Fill in your details below to register</div>
+
+      <div id="msg"></div>
+
+      <form id="regForm" autocomplete="off">
+        <div class="grid-2">
+          <div class="fg">
+            <label>Full Name</label>
+            <input id="fullName" type="text" placeholder="e.g. Jane Mwangi" required/>
+          </div>
+          <div class="fg">
+            <label>Username</label>
+            <input id="username" type="text" placeholder="e.g. jane_m" required/>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>Email Address</label>
+          <input id="email" type="email" placeholder="jane@example.com" required/>
+        </div>
+
+        <div class="grid-2">
+          <div class="fg">
+            <label>Password</label>
+            <input id="password" type="password" placeholder="Min. 6 characters" required/>
+          </div>
+          <div class="fg">
+            <label>Confirm Password</label>
+            <input id="confirm" type="password" placeholder="Repeat password" required/>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="fg">
+            <label>Role</label>
+            <select id="role">
+              <option value="User">User</option>
+              <option value="Analyst">Analyst</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Department</label>
+            <input id="department" type="text" placeholder="e.g. Cybersecurity"/>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="btn">
+          Create Account
+        </button>
+      </form>
+
+      <div class="auth-switch">
+        Already have an account? <a href="login.html">Sign in here</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../static/js/api.js"></script>
+<script>
+  // If already logged in, go straight to dashboard
+  if (DIDS.isLoggedIn()) location.href = "home.html";
+
+  document.getElementById("regForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const msgEl = document.getElementById("msg");
+    const btn   = document.getElementById("btn");
+
+    const fullName   = document.getElementById("fullName").value.trim();
+    const username   = document.getElementById("username").value.trim();
+    const email      = document.getElementById("email").value.trim();
+    const password   = document.getElementById("password").value;
+    const confirm    = document.getElementById("confirm").value;
+    const role       = document.getElementById("role").value;
+    const department = document.getElementById("department").value.trim();
+
+    // Client-side checks
+    msgEl.innerHTML = "";
+    if (password !== confirm) {
+      msgEl.innerHTML = `<div class="msg-err">Passwords do not match.</div>`;
+      return;
+    }
+    if (password.length < 6) {
+      msgEl.innerHTML = `<div class="msg-err">Password must be at least 6 characters.</div>`;
+      return;
+    }
+
+    btn.disabled    = true;
+    btn.textContent = "Creating account…";
+
+    try {
+      await DIDS.Auth.register({ fullName, username, email, password, role, department });
+      msgEl.innerHTML = `<div class="msg-ok">Account created! Redirecting to dashboard…</div>`;
+      setTimeout(() => location.href = "home.html", 1000);
+    } catch (err) {
+      msgEl.innerHTML = `<div class="msg-err">${err.message}</div>`;
+      btn.disabled    = false;
+      btn.textContent = "Create Account";
+    }
+  });
+</script>
+</body>
+</html>

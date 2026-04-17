@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!-- DIDS | results.html — Analysis Results -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DIDS — Analysis Results</title>
+  <link rel="stylesheet" href="../static/css/style.css"/>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="topbar" id="topbar"></div>
+    <div class="page" id="page">
+      <div class="empty"><div class="empty-icon">◎</div>Loading results…</div>
+    </div>
+  </div>
+</div>
+
+<script src="../static/js/api.js"></script>
+<script src="../static/js/ui.js"></script>
+<script>
+  DIDS.requireLogin();
+  renderSidebar("results");
+  renderTopbar("System / Results", "Analysis Results");
+
+  const RISK_LABEL = { high: "High Risk", medium: "Medium Risk", low: "Low Risk" };
+  const HERO_COLOR = {
+    high:   { bg: "var(--red-bg)",   border: "var(--red)",   text: "var(--red)"   },
+    medium: { bg: "var(--amber-bg)", border: "#d4821a",       text: "var(--amber)" },
+    low:    { bg: "var(--green-bg)", border: "var(--green)",  text: "var(--green)" },
+  };
+
+  function priStyle(p) {
+    if (p === "Critical") return `background:var(--red-bg);color:var(--red);border:1px solid var(--red-br)`;
+    if (p === "High")     return `background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-br)`;
+    return `background:var(--paper2);color:var(--ink3);border:1px solid var(--border)`;
+  }
+
+  function render() {
+    const raw  = sessionStorage.getItem("dids_result");
+    const page = document.getElementById("page");
+
+    if (!raw) {
+      page.innerHTML = `
+        <div class="panel">
+          <div class="empty">
+            <div class="empty-icon">◎</div>
+            No analysis result found.<br/>
+            Go to <a href="analysis.html" style="color:var(--ink);font-weight:500;">Profile Analysis</a>
+            to run a new comparison.
+          </div>
+        </div>`;
+      return;
+    }
+
+    const r  = JSON.parse(raw);
+    const hc = HERO_COLOR[r.risk] || HERO_COLOR.low;
+    const recs = r.recommendations || [];
+
+    page.innerHTML = `
+
+      <!-- Hero result banner -->
+      <div class="fade-up" style="
+        background:${hc.bg}; border-left:4px solid ${hc.border};
+        border-radius:var(--radius); padding:24px 28px; margin-bottom:20px;
+        display:flex; align-items:center; gap:24px;">
+        <div style="font-size:52px;font-weight:300;font-family:var(--mono);line-height:1;color:${hc.text};">
+          ${r.overall}%
+        </div>
+        <div>
+          <div style="font-size:20px;font-weight:600;color:${hc.text};margin-bottom:2px;">
+            ${RISK_LABEL[r.risk]}
+          </div>
+          <div style="font-size:12px;color:${hc.text};opacity:.75;">
+            ${r.profileA} vs ${r.profileB} &nbsp;·&nbsp; ${r.platform}
+          </div>
+        </div>
+        <div style="margin-left:auto;text-align:right;">
+          ${badge(r.risk)}
+          <div class="mono muted" style="margin-top:6px;">
+            Analysed: ${new Date().toLocaleDateString()}
+          </div>
+        </div>
+      </div>
+
+      <!-- Scores + Details -->
+      <div class="col-2 mb-20 fade-up-1">
+
+        <div class="panel">
+          <div class="panel-head"><h3>Score Breakdown</h3></div>
+          <div class="panel-body">
+            ${scoreBar("Username Similarity", "35%", r.uScore)}
+            ${scoreBar("Image Similarity",    "40%", r.iScore)}
+            ${scoreBar("Text / Bio Similarity","25%", r.tScore)}
+            <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px;">
+              ${scoreBar("Overall Risk Score", "Combined", r.overall)}
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Case Details</h3></div>
+          <div class="panel-body" style="padding:0;">
+            <table style="width:100%;border-collapse:collapse;">
+              ${[
+                ["Profile A (Reference)", r.profileA],
+                ["Profile B (Suspected)", r.profileB],
+                ["Platform",              r.platform],
+                ["Username Score",        r.uScore + "%"],
+                ["Image Score",           r.iScore + "%"],
+                ["Text Score",            r.tScore + "%"],
+                ["Overall Score",         r.overall + "%"],
+                ["Risk Level",            RISK_LABEL[r.risk].toUpperCase()],
+                ["Analyst",               r.analystName || "—"],
+              ].map(([k, v]) => `
+                <tr>
+                  <td style="padding:8px 16px;font-size:11px;font-family:var(--mono);color:var(--ink3);border-bottom:1px solid var(--border);width:45%;">${k}</td>
+                  <td style="padding:8px 16px;font-size:12px;font-family:var(--mono);border-bottom:1px solid var(--border);">${v}</td>
+                </tr>`).join("")}
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommended actions -->
+      <div class="panel mb-20 fade-up-2">
+        <div class="panel-head">
+          <h3>Recommended Actions</h3>
+          ${badge(r.risk)}
+        </div>
+        <div>
+          ${recs.map((a, i) => `
+            <div style="display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid var(--border);">
+              <span class="mono muted" style="width:22px;flex-shrink:0;">${String(i + 1).padStart(2, "0")}</span>
+              <span style="font-size:13px;flex:1;">${a.text}</span>
+              <span style="font-family:var(--mono);font-size:10px;text-transform:uppercase;
+                letter-spacing:.06em;padding:2px 8px;border-radius:2px;${priStyle(a.priority)}">
+                ${a.priority}
+              </span>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <!-- Save + new analysis buttons -->
+      <div class="flex-gap fade-up-3">
+        <button class="btn btn-primary" id="save-btn" onclick="saveCase()">
+          Save Case to Reports
+        </button>
+        <button class="btn btn-ghost" onclick="location.href='analysis.html'">
+          ← Run New Analysis
+        </button>
+        <span id="save-msg" class="mono muted"></span>
+      </div>`;
+  }
+
+  async function saveCase() {
+    const raw = sessionStorage.getItem("dids_result");
+    if (!raw) return;
+    const r   = JSON.parse(raw);
+    const btn = document.getElementById("save-btn");
+    const msg = document.getElementById("save-msg");
+
+    btn.disabled    = true;
+    btn.textContent = "Saving…";
+
+    try {
+      const data = await DIDS.Cases.save({
+        profileA: r.profileA, profileB: r.profileB,
+        platform: r.platform,
+        uScore: r.uScore, iScore: r.iScore, tScore: r.tScore,
+        overall: r.overall, risk: r.risk,
+        notes: "Saved from analysis results page.",
+      });
+      btn.textContent  = "✓ Saved";
+      msg.textContent  = `→ Case ${data.case.id} logged.`;
+      toast("Case saved to reports.", "success");
+    } catch (err) {
+      btn.disabled    = false;
+      btn.textContent = "Save Case to Reports";
+      toast(err.message, "error");
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>

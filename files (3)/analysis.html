@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<!-- DIDS | analysis.html — Profile Analysis -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DIDS — Profile Analysis</title>
+  <link rel="stylesheet" href="../static/css/style.css?v=2"/>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="topbar" id="topbar"></div>
+    <div class="page">
+
+      <div class="msg-info fade-up">
+        <strong>Scoring weights:</strong> Username similarity 35% &nbsp;·&nbsp;
+        Profile image similarity 40% &nbsp;·&nbsp; Bio text similarity 25%
+      </div>
+
+      <form id="form">
+        <!-- Profile pair -->
+        <div class="col-2 mb-20 fade-up-1">
+
+          <!-- Profile A -->
+          <div class="prof-card">
+            <div class="prof-head">
+              <div class="dot" style="background:var(--green);"></div>
+              Profile A — Reference Identity
+            </div>
+            <div class="fg">
+              <label>Username</label>
+              <input id="profileA" type="text" placeholder="@original_username" required/>
+            </div>
+            <div class="fg">
+              <label>Profile Image</label>
+              <label class="upload-zone" id="zone-a">
+                <input id="imgA" type="file" accept="image/*" style="display:none;"
+                  onchange="handleFile('a', this)"/>
+                <div id="zone-a-txt">
+                  <strong>Click to upload image A</strong><br/>
+                  PNG, JPG or WEBP
+                </div>
+              </label>
+            </div>
+            <div class="fg">
+              <label>Profile Bio / Description</label>
+              <textarea id="descA" placeholder="Paste the profile bio here…"></textarea>
+            </div>
+          </div>
+
+          <!-- Profile B -->
+          <div class="prof-card">
+            <div class="prof-head">
+              <div class="dot" style="background:var(--red);"></div>
+              Profile B — Suspected Impersonator
+            </div>
+            <div class="fg">
+              <label>Username</label>
+              <input id="profileB" type="text" placeholder="@suspected_username" required/>
+            </div>
+            <div class="fg">
+              <label>Profile Image</label>
+              <label class="upload-zone" id="zone-b">
+                <input id="imgB" type="file" accept="image/*" style="display:none;"
+                  onchange="handleFile('b', this)"/>
+                <div id="zone-b-txt">
+                  <strong>Click to upload image B</strong><br/>
+                  PNG, JPG or WEBP
+                </div>
+              </label>
+            </div>
+            <div class="fg">
+              <label>Profile Bio / Description</label>
+              <textarea id="descB" placeholder="Paste the profile bio here…"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Platform selector -->
+        <div class="fg" style="max-width:260px;margin-bottom:16px;">
+          <label>Source Platform</label>
+          <select id="platform">
+            <option>Twitter</option>
+            <option>LinkedIn</option>
+            <option>Instagram</option>
+            <option>Facebook</option>
+            <option>GitHub</option>
+            <option>TikTok</option>
+            <option>Reddit</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <!-- Run bar -->
+        <div class="run-bar fade-up-2">
+          <div id="spin" style="display:none;"><div class="spinner"></div></div>
+          <div style="flex:1;" id="status">
+            Ready — enter both usernames then click Run.
+          </div>
+          <button type="submit" class="btn btn-primary" id="run-btn" style="min-width:220px;">
+            ▶&nbsp; Run Similarity Analysis
+          </button>
+        </div>
+      </form>
+
+      <!-- Algorithm reference -->
+      <div class="panel fade-up-3">
+        <div class="panel-head"><h3>Algorithm Reference</h3></div>
+        <div class="panel-body">
+          <div class="col-3">
+            <div style="padding:14px 16px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);">
+              <div style="font-weight:600;font-size:12px;margin-bottom:6px;font-family:var(--mono);">Username Vector (35%)</div>
+              <div style="font-size:12px;color:var(--ink2);line-height:1.65;">
+                Character-level n-gram tokenisation with Levenshtein-inspired distance.
+                Detects appended numbers, underscores, and reversal patterns.
+              </div>
+            </div>
+            <div style="padding:14px 16px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);">
+              <div style="font-weight:600;font-size:12px;margin-bottom:6px;font-family:var(--mono);">Image Vector (40%)</div>
+              <div style="font-size:12px;color:var(--ink2);line-height:1.65;">
+                CNN feature extraction produces a 512-dimensional embedding.
+                Cosine distance normalised to a 0–100 similarity score.
+              </div>
+            </div>
+            <div style="padding:14px 16px;background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);">
+              <div style="font-weight:600;font-size:12px;margin-bottom:6px;font-family:var(--mono);">Text Vector (25%)</div>
+              <div style="font-size:12px;color:var(--ink2);line-height:1.65;">
+                TF-IDF vectorisation on tokenised bio text. Jaccard similarity
+                coefficient on weighted term overlap.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="../static/js/api.js"></script>
+<script src="../static/js/ui.js"></script>
+<script>
+  DIDS.requireLogin();
+  renderSidebar("analysis");
+  renderTopbar("System / Analysis", "Profile Analysis");
+
+  let imgAProvided = false;
+  let imgBProvided = false;
+
+  function handleFile(side, input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (side === "a") {
+      imgAProvided = true;
+      document.getElementById("zone-a").classList.add("done");
+      document.getElementById("zone-a-txt").innerHTML = `<strong>✓ ${file.name}</strong><br/>Image A attached`;
+    } else {
+      imgBProvided = true;
+      document.getElementById("zone-b").classList.add("done");
+      document.getElementById("zone-b-txt").innerHTML = `<strong>✓ ${file.name}</strong><br/>Image B attached`;
+    }
+  }
+
+  const STEPS = [
+    "Extracting username tokens…",
+    "Computing character-level distance…",
+    "Processing image feature vectors…",
+    "Calculating TF-IDF text similarity…",
+    "Generating risk classification…",
+  ];
+
+  document.getElementById("form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const btn    = document.getElementById("run-btn");
+    const status = document.getElementById("status");
+    const spin   = document.getElementById("spin");
+
+    const profileA = document.getElementById("profileA").value.trim();
+    const profileB = document.getElementById("profileB").value.trim();
+    const descA    = document.getElementById("descA").value.trim();
+    const descB    = document.getElementById("descB").value.trim();
+    const platform = document.getElementById("platform").value;
+
+    if (!profileA || !profileB) {
+      toast("Both usernames are required.", "error");
+      return;
+    }
+
+    btn.disabled  = true;
+    spin.style.display = "block";
+
+    // Show step-by-step processing messages
+    for (const step of STEPS) {
+      status.textContent = step;
+      await new Promise(r => setTimeout(r, 360));
+    }
+
+    try {
+      const result = await DIDS.Analysis.run({
+        profileA, profileB, platform, descA, descB,
+        imgAProvided, imgBProvided,
+      });
+
+      // Store result for the results page
+      sessionStorage.setItem("dids_result", JSON.stringify(result));
+      toast("Analysis complete! Redirecting…", "success");
+      setTimeout(() => location.href = "results.html", 800);
+
+    } catch (err) {
+      toast(err.message, "error");
+      btn.disabled       = false;
+      spin.style.display = "none";
+      status.textContent = "Analysis failed. Please try again.";
+    }
+  });
+</script>
+</body>
+</html>
